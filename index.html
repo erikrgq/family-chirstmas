@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Christmas List</title>
+<style>
+:root{
+  --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
+  --green:#1f5d3a; --green-d:#16452b; --red:#b5342c; --gold:#c9a24a; --tint:#eef5ef; --redtint:#fbeceb;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--green)}
+.hidden{display:none!important}
+
+header.top{background:var(--green);color:#fff;padding:18px 16px 14px;position:relative}
+header.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;
+  background:repeating-linear-gradient(45deg,var(--red) 0 12px,#fff 12px 24px)}
+.top-inner{max-width:860px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:6px}
+.top h1{font-size:1.55rem;letter-spacing:.2px}
+.top .sub{opacity:.85;font-size:.92rem;margin-top:2px}
+.who{font-size:.9rem;text-align:right}
+.who button{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;padding:4px;min-height:32px}
+
+.demo{background:#fff4d6;border-bottom:1px solid #ead8a0;color:#6a5316;font-size:.85rem;text-align:center;padding:6px 12px}
+
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs-inner{max-width:860px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:thin}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--green);border-color:var(--green);color:#fff}
+.tab .n{opacity:.6;font-size:.8rem;margin-left:4px}
+.tab.me::after{content:" ★";color:var(--gold)}
+
+main{max-width:860px;margin:0 auto;padding:16px 14px 90px}
+.listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.listhead h2{font-size:1.4rem}
+.meta{color:var(--muted);font-size:.9rem}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.tools input[type=search]{flex:1 1 180px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.tools label{display:flex;gap:6px;align-items:center;font-size:.9rem;color:var(--muted);cursor:pointer}
+
+.banner{background:var(--redtint);border:1px solid #efc9c6;border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;font-size:.93rem}
+.banner b{color:var(--red)}
+
+.cat{margin:18px 2px 8px;font-family:Georgia,serif;font-size:1.05rem;color:var(--green-d);border-bottom:1px solid var(--line);padding-bottom:4px}
+.gift{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:8px 12px}
+.gift.claimed{background:var(--tint);border-color:#bcd8c4}
+.gift.claimed .name{text-decoration:line-through;text-decoration-color:rgba(31,93,58,.45)}
+.name{font-weight:600;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#f3efe4;border-radius:8px;padding:2px 8px;font-size:.82rem;color:#4b5550;overflow-wrap:anywhere}
+.chip b{font-weight:600}
+.note{margin-top:6px;font-size:.88rem;color:var(--muted);overflow-wrap:anywhere}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.links a{font-size:.85rem;border:1px solid var(--green);border-radius:8px;padding:3px 10px;text-decoration:none;min-height:30px;display:inline-flex;align-items:center}
+.links a:hover{background:var(--tint)}
+.actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;justify-content:space-between}
+.btn{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;min-height:40px;font-weight:600}
+.btn:hover{background:var(--green-d)}
+.btn.ghost{background:#fff;color:var(--green)}
+.btn.ghost:hover{background:var(--tint)}
+.btn.santa{background:#fff;color:var(--red);border-color:var(--red)}
+.btn.santa:hover{background:var(--redtint)}
+.pill{display:inline-block;background:var(--green);color:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:600;text-align:center}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:.82rem;padding:6px;min-height:32px;text-decoration:underline}
+.x:hover{color:var(--red)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+
+.fab{position:fixed;right:16px;bottom:16px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.22);border-radius:999px;padding:12px 20px;background:var(--red);border-color:var(--red);font-size:1rem}
+.fab:hover{background:#962a23}
+
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.35);background:var(--bg)}
+dialog::backdrop{background:rgba(20,30,25,.55)}
+.dlg{padding:20px}
+.dlg h3{font-size:1.3rem;margin-bottom:4px}
+.dlg p{margin:4px 0 14px;color:var(--muted);font-size:.93rem}
+.dlg label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px}
+.dlg input,.dlg select,.dlg textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.dlg .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.err{color:var(--red);font-size:.88rem;margin-top:8px;min-height:1.2em}
+
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#27302b;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;max-width:90vw;font-size:.92rem;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:520px){
+  .gift{grid-template-columns:1fr}
+  .actions{flex-direction:row;align-items:center;justify-content:space-between}
+  .dlg .row{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){ .gift{transition:background .2s,border-color .2s} }
+.top-inner{position:relative;z-index:1}
+.snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.flake{position:absolute;top:-14px;color:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(24px,170px)}}
+.burst{position:fixed;z-index:30;pointer-events:none;font-size:1.3rem;will-change:transform,opacity}
+@keyframes pop{0%{transform:scale(.97)}45%{transform:scale(1.035)}100%{transform:scale(1)}}
+.gift.pop{animation:pop .5s ease}
+.sleigh{font-size:2.3rem;z-index:31}
+.pill .elf,.pill .hammer{display:inline-block;animation-duration:5s;animation-iteration-count:infinite;animation-delay:var(--d,0s)}
+.pill .elf{transform-origin:50% 90%;animation-name:elfwiggle}
+.pill .hammer{transform-origin:90% 90%;animation-name:hammer}
+@keyframes elfwiggle{0%,78%,100%{transform:rotate(0)}82%{transform:rotate(-10deg)}86%{transform:rotate(10deg)}90%{transform:rotate(-7deg)}94%{transform:rotate(5deg)}}
+@keyframes hammer{0%,78%,100%{transform:rotate(0)}81%{transform:rotate(-40deg)}84%{transform:rotate(15deg)}87%{transform:rotate(-40deg)}90%{transform:rotate(15deg)}93%{transform:rotate(-40deg)}96%{transform:rotate(0)}}
+.tw{display:inline-block;animation:twinkle 1.8s ease-in-out infinite}
+.tw.b{animation-delay:.9s}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(25deg)}}
+@media (prefers-reduced-motion:reduce){ .snow{display:none} .gift.pop{animation:none} .pill .elf,.pill .hammer,.tw{animation:none} .tw{opacity:1} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="snow" id="snow" aria-hidden="true"><span class="flake" style="left: 34.1333%; font-size: 15.0513px; animation-duration: 6.57601s; animation-delay: -9.93754s;">❄</span><span class="flake" style="left: 69.6669%; font-size: 8.68499px; animation-duration: 9.14323s; animation-delay: -4.73115s;">❄</span><span class="flake" style="left: 85.4624%; font-size: 10.6885px; animation-duration: 12.3926s; animation-delay: -6.61298s;">❄</span><span class="flake" style="left: 10.5143%; font-size: 13.4456px; animation-duration: 7.5761s; animation-delay: -5.61049s;">❄</span><span class="flake" style="left: 22.9002%; font-size: 17.0231px; animation-duration: 6.23605s; animation-delay: -6.29613s;">❄</span><span class="flake" style="left: 22.4325%; font-size: 16.4971px; animation-duration: 12.9985s; animation-delay: -7.07068s;">❄</span><span class="flake" style="left: 56.9327%; font-size: 10.905px; animation-duration: 6.97825s; animation-delay: -6.04006s;">❄</span><span class="flake" style="left: 92.9224%; font-size: 17.7685px; animation-duration: 11.1067s; animation-delay: -4.07674s;">❄</span><span class="flake" style="left: 24.0209%; font-size: 15.1247px; animation-duration: 8.54375s; animation-delay: -5.24887s;">❄</span><span class="flake" style="left: 1.7931%; font-size: 11.8417px; animation-duration: 11.5373s; animation-delay: -6.04174s;">❄</span><span class="flake" style="left: 78.14%; font-size: 15.4781px; animation-duration: 9.27304s; animation-delay: -2.83202s;">❄</span><span class="flake" style="left: 47.1048%; font-size: 8.10183px; animation-duration: 8.85802s; animation-delay: -6.08629s;">❄</span><span class="flake" style="left: 89.9935%; font-size: 12.5329px; animation-duration: 8.94056s; animation-delay: -0.800681s;">❄</span><span class="flake" style="left: 16.9449%; font-size: 10.877px; animation-duration: 6.1279s; animation-delay: -7.00802s;">❄</span><span class="flake" style="left: 68.9901%; font-size: 10.6752px; animation-duration: 10.6935s; animation-delay: -9.98681s;">❄</span><span class="flake" style="left: 99.468%; font-size: 11.5561px; animation-duration: 10.653s; animation-delay: -3.99124s;">❄</span><span class="flake" style="left: 21.5769%; font-size: 11.4457px; animation-duration: 12.4017s; animation-delay: -3.93621s;">❄</span><span class="flake" style="left: 98.0899%; font-size: 17.939px; animation-duration: 11.0388s; animation-delay: -7.00005s;">❄</span><span class="flake" style="left: 59.5067%; font-size: 16.676px; animation-duration: 11.6422s; animation-delay: -2.51114s;">❄</span><span class="flake" style="left: 80.3085%; font-size: 9.88412px; animation-duration: 6.95697s; animation-delay: -8.79667s;">❄</span><span class="flake" style="left: 52.0711%; font-size: 11.854px; animation-duration: 11.1548s; animation-delay: -2.1165s;">❄</span><span class="flake" style="left: 1.90998%; font-size: 13.951px; animation-duration: 7.45471s; animation-delay: -7.52469s;">❄</span></div>
+  <div class="top-inner">
+    <div>
+      <h1>🎄 Family Christmas List</h1>
+      <div class="sub" id="countdown"><span class="tw" aria-hidden="true">✨</span> 11 days until Christmas <span class="tw b" aria-hidden="true">✨</span></div>
+    </div>
+    <div class="who" id="who"></div>
+  </div>
+</header>
+<div class="demo hidden" id="demoBar">Demo mode: changes are saved only in this browser. See SETUP.md to connect your Google Sheet.</div>
+
+<nav class="tabs"><div class="tabs-inner" id="tabs" role="tablist" aria-label="Family members"></div></nav>
+
+<main id="main">
+  <div class="empty" id="loading">Loading…</div>
+</main>
+
+<button class="btn fab hidden" id="addBtn">＋ Add a gift</button>
+
+<!-- Sign-in: family code, then "who are you" -->
+<dialog id="gate" open="">
+  <form class="dlg" id="gateForm" method="dialog">
+    <h3>🎅 Welcome!</h3>
+    <div id="gateCode">
+      <p>Enter the family code to open the list.</p>
+      <label for="codeIn">Family code</label>
+      <input id="codeIn" type="password" autocomplete="off" autocapitalize="off">
+    </div>
+    <div id="gateWho" class="hidden">
+      <p>Who are you? This hides the “Elf is working on this” marks on <b>your own</b> list so your surprises stay surprises.</p>
+      <label for="whoIn">I am…</label>
+      <select id="whoIn"></select>
+    </div>
+    <div class="err" id="gateErr" role="alert"></div>
+    <div class="foot"><button class="btn" id="gateGo" type="submit">Continue</button></div>
+  </form>
+</dialog>
+
+<!-- Add gift -->
+<dialog id="addDlg">
+  <form class="dlg" id="addForm" method="dialog">
+    <h3>Add a gift</h3>
+    <p>Anyone can add to anyone’s list.</p>
+    <label for="fPerson">For</label>
+    <select id="fPerson"></select>
+    <label for="fItem">Gift *</label>
+    <input id="fItem" maxlength="200" required="">
+    <div class="row">
+      <div><label for="fVar">Color / variation</label><input id="fVar" maxlength="200"></div>
+      <div><label for="fSize">Size</label><input id="fSize" maxlength="60"></div>
+    </div>
+    <label for="fLink">Link(s)</label>
+    <input id="fLink" type="text" inputmode="url" placeholder="https://…  (separate several with spaces)" maxlength="1000">
+    <label for="fCat">Section (optional)</label>
+    <input id="fCat" list="catList" maxlength="40" placeholder="e.g. Books">
+    <datalist id="catList"></datalist>
+    <label for="fNotes">Notes</label>
+    <textarea id="fNotes" rows="2" maxlength="500"></textarea>
+    <div class="err" id="addErr" role="alert"></div>
+    <div class="foot">
+      <button class="btn ghost" type="button" id="addCancel">Cancel</button>
+      <button class="btn" type="submit" id="addSave">Add gift</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* ============ CONFIG ============ */
+const CONFIG = {
+  API_URL: 'https://script.google.com/macros/s/AKfycbwKOZjo4zNRpvjJbp7z6XleOonMd42EDNnqYDN-_fzcKLwb22qjcd6-K91t0-FY1aI7RA/exec',            // paste your Apps Script Web app URL here (see SETUP.md). Empty = demo mode.
+  CHRISTMAS: '2026-12-25'
+};
+const SEED = {people:[],gifts:[]};
+
+/* ============ helpers ============ */
+const $ = (id) => document.getElementById(id);
+const demo = !CONFIG.API_URL;
+const KEY = { code:'xmas.code', me:'xmas.me', demo:'xmas.demo.v1' };
+const mem = {};
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k] ?? null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){ delete mem[k]; } }
+};
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(k==='class') n.className=v; else if(k==='text') n.textContent=v;
+    else if(k.startsWith('on')) n.addEventListener(k.slice(2),v); else n.setAttribute(k,v);
+  }
+  for(const c of kids.flat()) if(c!=null) n.append(c);
+  return n;
+}
+function toast(msg){
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t = el('div',{class:'toast',role:'status',text:msg}); document.body.append(t);
+  setTimeout(()=>t.remove(),3800);
+}
+function safeLinks(s){
+  return String(s||'').split(/[\s,;]+/).filter(Boolean).map(u=>{
+    try{ const x=new URL(u); if(x.protocol!=='https:' && x.protocol!=='http:') return null;
+      let host=x.hostname.replace(/^www\./,'');
+      if(host==='a.co') host='amazon.com';
+      return {href:x.href, label:host}; }catch(e){ return null; }
+  }).filter(Boolean);
+}
+
+/* ============ backend: Google Apps Script or local demo ============ */
+let demoDB = null;
+function demoLoad(){
+  if(demoDB) return demoDB;
+  try{ const s=JSON.parse(store.get(KEY.demo)||'null'); if(s&&s.gifts) return (demoDB=s); }catch(e){}
+  demoDB = { people:SEED.people.slice(), gifts:SEED.gifts.map(g=>({...g,status:'',claimedBy:''})) };
+  return demoDB;
+}
+function demoSave(){ store.set(KEY.demo, JSON.stringify(demoDB)); }
+function demoCall(action, p){
+  const db = demoLoad(), me = state.me;
+  if(action==='people') return {ok:true, people:db.people};
+  if(!db.people.includes(me)) return {ok:false,error:'unknown_person'};
+  const find = (id)=>db.gifts.find(g=>g.id===id);
+  if(action==='list'){
+    return {ok:true, people:db.people, gifts:db.gifts.map(g=>{
+      const own=g.person===me, claimed=!own&&g.status==='santa';
+      return {id:g.id,person:g.person,category:g.category,item:g.item,variation:g.variation,size:g.size,link:g.link,notes:g.notes,claimed,mine:claimed&&g.claimedBy===me};
+    })};
+  }
+  if(action==='add'){
+    const g=p.gift; if(!g.item) return {ok:false,error:'item_required'};
+    const id='g'+Math.random().toString(36).slice(2,10);
+    db.gifts.push({id,person:g.person,category:g.category||'',item:g.item,variation:g.variation||'',size:g.size||'',link:g.link||'',notes:g.notes||'',status:'',claimedBy:''});
+    demoSave(); return {ok:true,id};
+  }
+  const g = find(p.id); if(!g) return {ok:false,error:'not_found'};
+  if(action==='remove'){ db.gifts.splice(db.gifts.indexOf(g),1); demoSave(); return {ok:true}; }
+  if(action==='claim'){
+    if(g.person===me) return {ok:false,error:'own_gift'};
+    if(g.status==='santa' && g.claimedBy!==me) return {ok:false,error:'already_claimed'};
+    g.status='santa'; g.claimedBy=me; demoSave(); return {ok:true};
+  }
+  if(action==='unclaim'){
+    if(g.status!=='santa') return {ok:true};
+    if(g.claimedBy!==me) return {ok:false,error:'not_yours'};
+    g.status=''; g.claimedBy=''; demoSave(); return {ok:true};
+  }
+  return {ok:false,error:'bad_action'};
+}
+async function call(action, payload={}){
+  if(demo) return demoCall(action, payload);
+  try{
+    const res = await fetch(CONFIG.API_URL,{ method:'POST',
+      body: JSON.stringify({code:state.code, me:state.me, action, ...payload}) }); // text/plain: no CORS preflight
+    return await res.json();
+  }catch(e){ return {ok:false,error:'network'}; }
+}
+const ERR = {
+  bad_code:'That family code is not right.', network:"Couldn't reach the list. Check your connection and try again.",
+  already_claimed:'Someone just sent that gift to Santa.', not_yours:"Only the person who marked it can undo it.",
+  own_gift:"You can't mark gifts on your own list.", not_found:'That gift was already removed.',
+  unknown_person:'Pick who you are again.', item_required:'Please enter a gift name.', server_error:'Something went wrong on the server.'
+};
+const errText = (r)=> ERR[r&&r.error] || 'Something went wrong. Please try again.';
+
+/* ============ state ============ */
+const state = { code:store.get(KEY.code), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'' };
+
+/* ============ gate (family code + who are you) ============ */
+const gate = $('gate');
+gate.addEventListener('cancel', e=>e.preventDefault());
+let gateStep = 'code';
+function showGate(step){
+  gateStep = step;
+  $('gateCode').classList.toggle('hidden', step!=='code');
+  $('gateWho').classList.toggle('hidden', step!=='who');
+  $('gateErr').textContent='';
+  $('gateGo').textContent = step==='code' ? 'Continue' : "Let's go";
+  if(!gate.open) gate.showModal();
+  (step==='code' ? $('codeIn') : $('whoIn')).focus();
+}
+function fillWho(){
+  const s=$('whoIn'); s.replaceChildren(el('option',{value:'',text:'Choose your name…'}), ...state.people.map(p=>el('option',{value:p,text:p})));
+  if(state.me && state.people.includes(state.me)) s.value=state.me;
+}
+$('gateForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  $('gateErr').textContent='';
+  if(gateStep==='code'){
+    const code=$('codeIn').value.trim(); if(!code){ $('gateErr').textContent='Enter the family code.'; return; }
+    state.code=code;
+    const r=await call('people');
+    if(!r.ok){ $('gateErr').textContent=errText(r); state.code=null; return; }
+    state.people=r.people; store.set(KEY.code,code); fillWho(); showGate('who');
+  }else{
+    const v=$('whoIn').value; if(!v){ $('gateErr').textContent='Please choose your name.'; return; }
+    state.me=v; store.set(KEY.me,v); gate.close(); await start();
+  }
+});
+
+/* ============ data ============ */
+async function refresh(silent){
+  const r = await call('list');
+  if(!r.ok){
+    if(r.error==='bad_code'){ store.del(KEY.code); state.code=null; showGate('code'); return; }
+    if(r.error==='unknown_person'){ store.del(KEY.me); state.me=null; const p=await call('people'); if(p.ok){state.people=p.people; fillWho();} showGate('who'); return; }
+    if(!silent) toast(errText(r)); return;
+  }
+  const sig = JSON.stringify([r.people,r.gifts]);
+  if(silent && sig===state.sig) return;
+  state.sig=sig; state.people=r.people; state.gifts=r.gifts;
+  if(!state.view || !state.people.includes(state.view)) state.view = state.people.includes(state.me) ? state.me : state.people[0];
+  render();
+}
+let polling = false;
+async function start(){
+  const ld = $('loading'); if(ld) ld.classList.remove('hidden');
+  await refresh(false);
+  const ld2 = $('loading'); if(ld2) ld2.classList.add('hidden');
+  if(!polling){
+    polling = true;
+    const tick = ()=>{ if(!document.hidden && !addDlg.open && !gate.open) refresh(true); };
+    setInterval(tick, 45000);
+    document.addEventListener('visibilitychange', tick);
+  }
+}
+
+/* ============ render ============ */
+function render(){
+  const meName = state.me;
+  $('who').replaceChildren(el('div',{text:'Signed in as '+meName}), el('button',{type:'button',text:'Not you? Switch',onclick:()=>{
+    store.del(KEY.me); state.me=null; fillWho(); showGate('who'); }}));
+  // tabs
+  const counts = {}; state.gifts.forEach(g=>counts[g.person]=(counts[g.person]||0)+1);
+  $('tabs').replaceChildren(...state.people.map(p=>el('button',{
+    class:'tab'+(p===meName?' me':''), role:'tab', 'aria-selected':String(p===state.view), onclick:()=>{state.view=p; state.q=''; render(); window.scrollTo({top:0});}},
+    p, el('span',{class:'n',text:String(counts[p]||0)}))));
+  $('addBtn').classList.remove('hidden');
+  renderList();
+}
+function renderList(){
+  const person = state.view, own = person===state.me;
+  let items = state.gifts.filter(g=>g.person===person);
+  const total = items.length, claimedN = items.filter(g=>g.claimed).length;
+  const q = state.q.trim().toLowerCase();
+  if(q) items = items.filter(g=>[g.item,g.variation,g.size,g.notes,g.category].join(' ').toLowerCase().includes(q));
+  if(state.hideClaimed && !own) items = items.filter(g=>!g.claimed);
+  items = items.map((g,i)=>[g,i]).sort((a,b)=>{
+    const ca=a[0].category||'', cb=b[0].category||''; if(ca===cb) return a[1]-b[1]; if(!ca) return -1; if(!cb) return 1; return a[1]-b[1];
+  }).map(x=>x[0]);
+
+  const main = $('main');
+  const keepSearch = document.activeElement && document.activeElement.id==='q';
+  const nodes = [];
+  nodes.push(el('div',{class:'listhead'},
+    el('h2',{text: own ? 'Your list' : person+"'s list"}),
+    el('div',{class:'meta',text: total+(total===1?' gift':' gifts')+(own?'':' · '+claimedN+' with the elves')})));
+  if(own) nodes.push(el('div',{class:'banner'}, el('b',{text:'🎅 Shhh. '}),
+    'This is your own list. Gifts that family members mark as “Elf is working on this” are hidden from you so nothing gets spoiled. You can still add or remove anything.'));
+  const tools = el('div',{class:'tools'},
+    el('input',{id:'q',type:'search',placeholder:'Search this list…','aria-label':'Search this list',value:state.q,oninput:(e)=>{state.q=e.target.value; renderList(); const q=$('q'); q.focus(); q.setSelectionRange(q.value.length,q.value.length);}}));
+  if(!own){
+    const cb = el('input',{type:'checkbox',id:'hc',onchange:(e)=>{state.hideClaimed=e.target.checked; renderList();}});
+    cb.checked = state.hideClaimed;
+    tools.append(el('label',{for:'hc'},cb,'Hide gifts the elves are working on'));
+  }
+  nodes.push(tools);
+  if(!items.length) nodes.push(el('div',{class:'empty',text: total ? 'Nothing matches.' : 'No gifts yet. Tap “Add a gift” to start this list.'}));
+  let lastCat = null;
+  for(const g of items){
+    const c = g.category||'';
+    if(c && c!==lastCat) nodes.push(el('div',{class:'cat',text:c}));
+    lastCat = c;
+    nodes.push(giftCard(g, own));
+  }
+  main.replaceChildren(...nodes);
+  if(keepSearch){ const q=$('q'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length);} }
+}
+function giftCard(g, own){
+  const chips = [];
+  if(g.variation) chips.push(el('span',{class:'chip'}, el('b',{text:'Option: '}), g.variation));
+  if(g.size) chips.push(el('span',{class:'chip'}, el('b',{text:'Size: '}), g.size));
+  const links = safeLinks(g.link).map(l=>el('a',{href:l.href,target:'_blank',rel:'noopener noreferrer',text:'🔗 '+l.label}));
+  const left = el('div',{}, el('div',{class:'name',text:g.item}),
+    chips.length? el('div',{class:'chips'},chips):null,
+    g.notes? el('div',{class:'note',text:g.notes}):null,
+    links.length? el('div',{class:'links'},links):null);
+  const act = el('div',{class:'actions'});
+  if(!own){
+    if(g.claimed && g.mine) act.append(el('button',{class:'btn ghost',type:'button',text:'Undo (I’m not buying this)',onclick:()=>setClaim(g,false)}));
+    else if(g.claimed) { const pill = el('span',{class:'pill'}, el('span',{class:'elf','aria-hidden':'true',text:'🧝'}), el('span',{class:'hammer','aria-hidden':'true',text:'🔨'}), ' Elf is working on this');
+      pill.style.setProperty('--d', (-Math.random()*5).toFixed(2)+'s'); act.append(pill); }
+    else act.append(el('button',{class:'btn santa',type:'button',text:'🎅 Send it to Santa',onclick:(e)=>setClaim(g,true,e.currentTarget)}));
+  } else act.append(el('span'));
+  act.append(el('button',{class:'x',type:'button',text:'Remove','aria-label':'Remove '+g.item,onclick:()=>removeGift(g)}));
+  const card = el('div',{class:'gift'+(g.claimed?' claimed':''),'data-id':g.id}, left, act);
+  if(g.claimed && g.mine) left.querySelector('.name').after(el('div',{class:'note',text:'You marked this one. Others see only “Elf is working on this”.'}));
+  return card;
+}
+
+/* ============ actions ============ */
+const reduceMotion = ()=> window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function burst(x, y){
+  if(reduceMotion()) return;
+  const em = ['🎁','✨','❄️','🎅','⭐','🎄','🎁','✨'];
+  for(let i=0;i<16;i++){
+    const s = el('span',{class:'burst',text:em[i%em.length]});
+    s.style.left = x+'px'; s.style.top = y+'px'; document.body.append(s);
+    const ang = -Math.PI*Math.random(), dist = 70+Math.random()*110;
+    const dx = Math.cos(ang)*dist, dy = Math.sin(ang)*dist - 20;
+    const a = s.animate([
+      {transform:'translate(-50%,-50%) scale(.4)',opacity:1},
+      {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.2) rotate(${Math.round(Math.random()*360)}deg)`,opacity:0}
+    ],{duration:850+Math.random()*450,easing:'cubic-bezier(.2,.7,.3,1)'});
+    a.onfinish = ()=>s.remove();
+  }
+}
+function sleighFlyBy(cx, cy, atButton){
+  if(reduceMotion()) return;
+  const W = window.innerWidth, dur = 1300;
+  const s = el('span',{class:'burst sleigh',text:'🛷✨'}); s.style.top = cy+'px'; s.style.left = '0px'; document.body.append(s);
+  s.animate([
+    {transform:`translate(${W+80}px,-50%)`},
+    {transform:`translate(${W*0.45}px,calc(-50% - 16px))`},
+    {transform:'translate(-140px,-50%)'}
+  ],{duration:dur,easing:'ease-in-out'}).onfinish = ()=>s.remove();
+  const f = Math.max(.1, Math.min(.9, (W+80-cx)/(W+220)));
+  setTimeout(atButton, dur*f);
+}
+function confetti(){
+  if(reduceMotion()) return;
+  const em = ['🎉','🎁','✨','⭐','🎄','❄️','🔔','🍬'];
+  for(let i=0;i<70;i++){
+    const s = el('span',{class:'burst',text:em[i%em.length]});
+    s.style.left = Math.random()*window.innerWidth+'px'; s.style.top = '-30px'; s.style.fontSize = (1+Math.random()*1)+'rem'; document.body.append(s);
+    const dx = (Math.random()-.5)*160;
+    const a = s.animate([
+      {transform:'translate(-50%,0) rotate(0deg)',opacity:1},
+      {transform:`translate(calc(-50% + ${dx}px),${window.innerHeight+60}px) rotate(${Math.round(Math.random()*720)}deg)`,opacity:1}
+    ],{duration:2400+Math.random()*2200,delay:Math.random()*1400,easing:'ease-in',fill:'backwards'});
+    a.onfinish = ()=>s.remove();
+  }
+}
+function makeSnow(){
+  if(reduceMotion()) return;
+  const box = $('snow'); if(!box) return;
+  for(let i=0;i<22;i++){
+    const f = el('span',{class:'flake',text:'❄'});
+    f.style.left = Math.random()*100+'%'; f.style.fontSize = (8+Math.random()*10)+'px';
+    f.style.animationDuration = (6+Math.random()*7)+'s'; f.style.animationDelay = (-Math.random()*10)+'s';
+    box.append(f);
+  }
+}
+async function setClaim(g, on, btn){
+  const before = {claimed:g.claimed, mine:g.mine};
+  const rect = btn ? btn.getBoundingClientRect() : null;
+  g.claimed = on; g.mine = on; renderList();
+  if(on){
+    if(rect){ const cx = rect.left+rect.width/2, cy = rect.top+rect.height/2;
+      if(reduceMotion()) burst(cx,cy); else sleighFlyBy(cx, cy, ()=>burst(cx,cy)); }
+    const c = document.querySelector('.gift[data-id="'+CSS.escape(g.id)+'"]'); if(c) c.classList.add('pop');
+  }
+  const r = await call(on?'claim':'unclaim',{id:g.id});
+  if(!r.ok){ g.claimed=before.claimed; g.mine=before.mine; renderList(); toast(errText(r)); if(r.error==='already_claimed'||r.error==='not_found') refresh(true); }
+  else if(on) toast('Marked! Everyone else will see “Elf is working on this”.');
+  state.sig = JSON.stringify([state.people,state.gifts]);
+}
+async function removeGift(g){
+  const msg = g.claimed ? `“${g.item}” is already with Santa. Remove it anyway?` : `Remove “${g.item}” from ${g.person}'s list?`;
+  if(!confirm(msg)) return;
+  const idx = state.gifts.indexOf(g); state.gifts.splice(idx,1); render();
+  const r = await call('remove',{id:g.id});
+  if(!r.ok && r.error!=='not_found'){ state.gifts.splice(idx,0,g); render(); toast(errText(r)); }
+  state.sig = JSON.stringify([state.people,state.gifts]);
+}
+
+/* add dialog */
+const addDlg = $('addDlg');
+function openAdd(){
+  $('addForm').reset(); $('addErr').textContent='';
+  $('fPerson').replaceChildren(...state.people.map(p=>el('option',{value:p,text:p+(p===state.me?' (me)':'')})));
+  $('fPerson').value = state.view;
+  fillCats(); addDlg.showModal(); $('fItem').focus();
+}
+function fillCats(){
+  const cats = [...new Set(state.gifts.filter(g=>g.person===$('fPerson').value).map(g=>g.category).filter(Boolean))];
+  $('catList').replaceChildren(...cats.map(c=>el('option',{value:c})));
+}
+$('fPerson').addEventListener('change', fillCats);
+$('addBtn').addEventListener('click', openAdd);
+$('addCancel').addEventListener('click', ()=>addDlg.close());
+$('addForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const gift = { person:$('fPerson').value, item:$('fItem').value.trim(), variation:$('fVar').value.trim(), size:$('fSize').value.trim(),
+                 link:$('fLink').value.trim(), notes:$('fNotes').value.trim(), category:$('fCat').value.trim() };
+  if(!gift.item){ $('addErr').textContent='Please enter a gift name.'; return; }
+  $('addSave').disabled = true;
+  const r = await call('add',{gift});
+  $('addSave').disabled = false;
+  if(!r.ok){ $('addErr').textContent = errText(r); return; }
+  addDlg.close();
+  state.gifts.push({...gift, id:r.id, claimed:false, mine:false});
+  state.view = gift.person; state.q=''; render(); toast('Added to '+gift.person+"'s list.");
+  state.sig = JSON.stringify([state.people,state.gifts]);
+});
+
+/* ============ boot ============ */
+function countdown(){
+  const preview = new URLSearchParams(location.search).get('preview')==='christmas';   // add ?preview=christmas to the link to see the Christmas Day effect
+  const today = new Date(); today.setHours(0,0,0,0);
+  let d = Math.round((new Date(CONFIG.CHRISTMAS+'T00:00:00') - today)/86400000);
+  if(preview) d = 0;
+  const msg = d>1 ? d+' days until Christmas' : d===1 ? '1 day until Christmas' : d===0 ? 'Merry Christmas! 🎁' : '';
+  if(!msg){ $('countdown').textContent=''; return; }
+  $('countdown').replaceChildren(el('span',{class:'tw','aria-hidden':'true',text:'✨'}),' ',msg,' ',el('span',{class:'tw b','aria-hidden':'true',text:'✨'}));
+  if(d===0){
+    const day = CONFIG.CHRISTMAS;
+    if(preview || store.get('xmas.confetti')!==day){ store.set('xmas.confetti',day); setTimeout(confetti,600); }
+  }
+}
+(async function init(){
+  countdown(); makeSnow();
+  if(demo) $('demoBar').classList.remove('hidden');
+  if(demo){ state.code='demo'; state.people=demoLoad().people; fillWho(); }
+  if(!state.code){ showGate('code'); return; }
+  if(!state.people.length){ const r=await call('people'); if(r.ok){ state.people=r.people; fillWho(); } else if(r.error==='bad_code'){ store.del(KEY.code); state.code=null; showGate('code'); return; } }
+  if(!state.me || !state.people.includes(state.me)){ showGate('who'); return; }
+  await start();
+})();
+</script>
+
+
+</body></html>
