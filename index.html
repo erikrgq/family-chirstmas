@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Christmas List</title>
-<meta name="app-version" content="2026-12-15.3">
+<meta name="app-version" content="2026-12-15.4">
 <style>
 :root{
   --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
@@ -148,8 +148,8 @@ body.modal-open .fab,body.modal-open .toast{display:none}
   <form class="dlg" id="gateForm">
     <h3>🎅 Welcome!</h3>
     <div id="gateCode">
-      <p>Enter the family code to open the list.</p>
-      <label for="codeIn">Family code</label>
+      <p id="codeHelp">Enter your personal code to open the list.</p>
+      <label for="codeIn">Your code</label>
       <input id="codeIn" type="password" autocomplete="off" autocapitalize="off">
     </div>
     <div id="gateWho" class="hidden">
@@ -292,7 +292,7 @@ async function call(action, payload={}){
   }catch(e){ return {ok:false,error:'network'}; }
 }
 const ERR = {
-  bad_code:'That family code is not right.', network:"Couldn't reach the list. Check your connection and try again.",
+  bad_code:'That code is not right.', duplicate_codes:'Two people have the same code in the sheet. Ask Erik to fix it.', no_codes:'No codes are set up yet.', network:"Couldn't reach the list. Check your connection and try again.",
   already_claimed:'Someone just sent that gift to Santa.', not_yours:"Only the person who marked it can undo it.",
   own_gift:"You can't mark gifts on your own list.", not_found:'That gift was already removed.',
   unknown_person:'Pick who you are again.', item_required:'Please enter a gift name.', server_error:'Something went wrong on the server.'
@@ -352,11 +352,13 @@ $('gateForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
   $('gateErr').textContent='';
   if(gateStep==='code'){
-    const code=$('codeIn').value.trim(); if(!code){ $('gateErr').textContent='Enter the family code.'; return; }
+    const code=$('codeIn').value.trim(); if(!code){ $('gateErr').textContent='Enter your code.'; return; }
     state.code=code;
     const r=await call('people');
     if(!r.ok){ $('gateErr').textContent=errText(r); state.code=null; return; }
-    state.people=r.people; store.set(KEY.code,code); fillWho(); showGate('who');
+    state.people=r.people; store.set(KEY.code,code);
+    if(r.me){ state.me=r.me; store.set(KEY.me,r.me); $('codeIn').value=''; closeModal(gate); await start(); return; } // personal code: the server knows who you are
+    fillWho(); showGate('who'); // demo mode only
   }else{
     const v=$('whoIn').value; if(!v){ $('gateErr').textContent='Please choose your name.'; return; }
     state.me=v; store.set(KEY.me,v); closeModal(gate); await start();
@@ -368,9 +370,10 @@ async function refresh(silent){
   const r = await call('list');
   if(!r.ok){
     if(r.error==='bad_code'){ store.del(KEY.code); state.code=null; showGate('code'); return; }
-    if(r.error==='unknown_person'){ store.del(KEY.me); state.me=null; const p=await call('people'); if(p.ok){state.people=p.people; fillWho();} showGate('who'); return; }
+    if(r.error==='unknown_person'){ if(!demo){ store.del(KEY.code); store.del(KEY.me); state.code=null; state.me=null; showGate('code'); return; } store.del(KEY.me); state.me=null; const p=await call('people'); if(p.ok){state.people=p.people; fillWho();} showGate('who'); return; }
     if(!silent) toast(errText(r)); return;
   }
+  if(r.me){ state.me=r.me; store.set(KEY.me,r.me); }
   const sig = JSON.stringify([r.people,r.gifts]);
   if(silent && sig===state.sig) return;
   state.sig=sig; state.people=r.people; state.gifts=r.gifts;
@@ -393,8 +396,8 @@ async function start(){
 /* ============ render ============ */
 function render(){
   const meName = state.me;
-  $('who').replaceChildren(el('div',{text:'Signed in as '+meName}), el('button',{type:'button',text:'Not you? Switch',onclick:()=>{
-    store.del(KEY.me); state.me=null; fillWho(); showGate('who'); }}));
+  $('who').replaceChildren(el('div',{text:'Signed in as '+meName}), el('button',{type:'button',text:demo?'Not you? Switch':'Not you? Sign out',onclick:()=>{
+    store.del(KEY.me); state.me=null; if(demo){ fillWho(); showGate('who'); } else { store.del(KEY.code); state.code=null; showGate('code'); } }}));
   // tabs
   const counts = {}; state.gifts.forEach(g=>counts[g.person]=(counts[g.person]||0)+1);
   $('tabs').replaceChildren(...state.people.map(p=>el('button',{
@@ -611,7 +614,7 @@ function countdown(){
   if(!state.code){ showGate('code'); return; }
   if(!state.people.length){
     const r = await call('people');
-    if(r.ok){ state.people=r.people; fillWho(); }
+    if(r.ok){ state.people=r.people; if(r.me){ state.me=r.me; store.set(KEY.me,r.me); } fillWho(); }
     else if(r.error==='bad_code'){ store.del(KEY.code); state.code=null; showGate('code'); return; }
     else { $('main').replaceChildren(el('div',{class:'empty'}, errText(r), el('br'), el('br'), el('button',{class:'btn',type:'button',text:'Try again',onclick:()=>location.reload()}))); return; }
   }
