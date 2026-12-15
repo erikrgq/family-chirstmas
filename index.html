@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Christmas List</title>
+<meta name="app-version" content="2026-12-15.3">
 <style>
 :root{
   --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
@@ -35,7 +37,7 @@ nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px 
 .tab .n{opacity:.6;font-size:.8rem;margin-left:4px}
 .tab.me::after{content:" ★";color:var(--gold)}
 
-main{max-width:860px;margin:0 auto;padding:16px 14px 90px}
+main{max-width:860px;margin:0 auto;padding:16px 14px 120px}
 .listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .listhead h2{font-size:1.4rem}
 .meta{color:var(--muted);font-size:.9rem}
@@ -70,11 +72,17 @@ main{max-width:860px;margin:0 auto;padding:16px 14px 90px}
 .x:hover{color:var(--red)}
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
 
-.fab{position:fixed;right:16px;bottom:16px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.22);border-radius:999px;padding:12px 20px;background:var(--red);border-color:var(--red);font-size:1rem}
+.fab{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.22);border-radius:999px;padding:12px 20px;background:var(--red);border-color:var(--red);font-size:1rem}
 .fab:hover{background:#962a23}
 
-dialog{border:0;border-radius:18px;padding:0;width:min(520px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.35);background:var(--bg)}
-dialog::backdrop{background:rgba(20,30,25,.55)}
+.modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;display:flex;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(20,30,25,.62);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal[hidden]{display:none}
+.modal>.dlg{background:var(--bg);border-radius:18px;width:100%;max-width:520px;margin:max(16px,6vh) auto auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+body.modal-open .fab,body.modal-open .toast{display:none}
+.btn.danger{background:#fff;color:var(--red);border-color:var(--red)}
+.btn.danger:hover{background:var(--redtint)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .dlg{padding:20px}
 .dlg h3{font-size:1.3rem;margin-bottom:4px}
 .dlg p{margin:4px 0 14px;color:var(--muted);font-size:.93rem}
@@ -84,6 +92,7 @@ dialog::backdrop{background:rgba(20,30,25,.55)}
 .dlg .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
 .err{color:var(--red);font-size:.88rem;margin-top:8px;min-height:1.2em}
 
+.ver{text-align:center;color:#a39d8e;font-size:.72rem;padding:0 0 100px}
 .toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#27302b;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;max-width:90vw;font-size:.92rem;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (max-width:520px){
@@ -114,11 +123,11 @@ dialog::backdrop{background:rgba(20,30,25,.55)}
 <body>
 
 <header class="top">
-  <div class="snow" id="snow" aria-hidden="true"><span class="flake" style="left: 34.1333%; font-size: 15.0513px; animation-duration: 6.57601s; animation-delay: -9.93754s;">❄</span><span class="flake" style="left: 69.6669%; font-size: 8.68499px; animation-duration: 9.14323s; animation-delay: -4.73115s;">❄</span><span class="flake" style="left: 85.4624%; font-size: 10.6885px; animation-duration: 12.3926s; animation-delay: -6.61298s;">❄</span><span class="flake" style="left: 10.5143%; font-size: 13.4456px; animation-duration: 7.5761s; animation-delay: -5.61049s;">❄</span><span class="flake" style="left: 22.9002%; font-size: 17.0231px; animation-duration: 6.23605s; animation-delay: -6.29613s;">❄</span><span class="flake" style="left: 22.4325%; font-size: 16.4971px; animation-duration: 12.9985s; animation-delay: -7.07068s;">❄</span><span class="flake" style="left: 56.9327%; font-size: 10.905px; animation-duration: 6.97825s; animation-delay: -6.04006s;">❄</span><span class="flake" style="left: 92.9224%; font-size: 17.7685px; animation-duration: 11.1067s; animation-delay: -4.07674s;">❄</span><span class="flake" style="left: 24.0209%; font-size: 15.1247px; animation-duration: 8.54375s; animation-delay: -5.24887s;">❄</span><span class="flake" style="left: 1.7931%; font-size: 11.8417px; animation-duration: 11.5373s; animation-delay: -6.04174s;">❄</span><span class="flake" style="left: 78.14%; font-size: 15.4781px; animation-duration: 9.27304s; animation-delay: -2.83202s;">❄</span><span class="flake" style="left: 47.1048%; font-size: 8.10183px; animation-duration: 8.85802s; animation-delay: -6.08629s;">❄</span><span class="flake" style="left: 89.9935%; font-size: 12.5329px; animation-duration: 8.94056s; animation-delay: -0.800681s;">❄</span><span class="flake" style="left: 16.9449%; font-size: 10.877px; animation-duration: 6.1279s; animation-delay: -7.00802s;">❄</span><span class="flake" style="left: 68.9901%; font-size: 10.6752px; animation-duration: 10.6935s; animation-delay: -9.98681s;">❄</span><span class="flake" style="left: 99.468%; font-size: 11.5561px; animation-duration: 10.653s; animation-delay: -3.99124s;">❄</span><span class="flake" style="left: 21.5769%; font-size: 11.4457px; animation-duration: 12.4017s; animation-delay: -3.93621s;">❄</span><span class="flake" style="left: 98.0899%; font-size: 17.939px; animation-duration: 11.0388s; animation-delay: -7.00005s;">❄</span><span class="flake" style="left: 59.5067%; font-size: 16.676px; animation-duration: 11.6422s; animation-delay: -2.51114s;">❄</span><span class="flake" style="left: 80.3085%; font-size: 9.88412px; animation-duration: 6.95697s; animation-delay: -8.79667s;">❄</span><span class="flake" style="left: 52.0711%; font-size: 11.854px; animation-duration: 11.1548s; animation-delay: -2.1165s;">❄</span><span class="flake" style="left: 1.90998%; font-size: 13.951px; animation-duration: 7.45471s; animation-delay: -7.52469s;">❄</span></div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
   <div class="top-inner">
     <div>
       <h1>🎄 Family Christmas List</h1>
-      <div class="sub" id="countdown"><span class="tw" aria-hidden="true">✨</span> 11 days until Christmas <span class="tw b" aria-hidden="true">✨</span></div>
+      <div class="sub" id="countdown"></div>
     </div>
     <div class="who" id="who"></div>
   </div>
@@ -130,12 +139,13 @@ dialog::backdrop{background:rgba(20,30,25,.55)}
 <main id="main">
   <div class="empty" id="loading">Loading…</div>
 </main>
+<footer class="ver" id="ver"></footer>
 
 <button class="btn fab hidden" id="addBtn">＋ Add a gift</button>
 
 <!-- Sign-in: family code, then "who are you" -->
-<dialog id="gate" open="">
-  <form class="dlg" id="gateForm" method="dialog">
+<div class="modal" id="gate" role="dialog" aria-modal="true" aria-label="Sign in" hidden>
+  <form class="dlg" id="gateForm">
     <h3>🎅 Welcome!</h3>
     <div id="gateCode">
       <p>Enter the family code to open the list.</p>
@@ -150,17 +160,17 @@ dialog::backdrop{background:rgba(20,30,25,.55)}
     <div class="err" id="gateErr" role="alert"></div>
     <div class="foot"><button class="btn" id="gateGo" type="submit">Continue</button></div>
   </form>
-</dialog>
+</div>
 
 <!-- Add gift -->
-<dialog id="addDlg">
-  <form class="dlg" id="addForm" method="dialog">
+<div class="modal" id="addDlg" role="dialog" aria-modal="true" aria-label="Add a gift" hidden>
+  <form class="dlg" id="addForm">
     <h3>Add a gift</h3>
     <p>Anyone can add to anyone’s list.</p>
     <label for="fPerson">For</label>
     <select id="fPerson"></select>
     <label for="fItem">Gift *</label>
-    <input id="fItem" maxlength="200" required="">
+    <input id="fItem" maxlength="200" required>
     <div class="row">
       <div><label for="fVar">Color / variation</label><input id="fVar" maxlength="200"></div>
       <div><label for="fSize">Size</label><input id="fSize" maxlength="60"></div>
@@ -178,7 +188,19 @@ dialog::backdrop{background:rgba(20,30,25,.55)}
       <button class="btn" type="submit" id="addSave">Add gift</button>
     </div>
   </form>
-</dialog>
+</div>
+
+<!-- Confirm remove -->
+<div class="modal" id="confirmDlg" role="alertdialog" aria-modal="true" aria-label="Confirm remove" hidden>
+  <div class="dlg">
+    <h3>Remove this gift?</h3>
+    <p id="confirmMsg"></p>
+    <div class="foot">
+      <button class="btn danger" type="button" id="confirmYes" disabled>Remove</button>
+      <button class="btn" type="button" id="confirmNo">Keep it</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ============ CONFIG ============ */
@@ -275,14 +297,43 @@ const ERR = {
   own_gift:"You can't mark gifts on your own list.", not_found:'That gift was already removed.',
   unknown_person:'Pick who you are again.', item_required:'Please enter a gift name.', server_error:'Something went wrong on the server.'
 };
-const errText = (r)=> ERR[r&&r.error] || 'Something went wrong. Please try again.';
+const errText = (r)=> (r&&r.error==='server_error'&&r.detail) ? 'Server error: '+r.detail : (ERR[r&&r.error] || 'Something went wrong. Please try again.');
 
 /* ============ state ============ */
 const state = { code:store.get(KEY.code), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'' };
 
 /* ============ gate (family code + who are you) ============ */
-const gate = $('gate');
-gate.addEventListener('cancel', e=>e.preventDefault());
+const gate = $('gate'), addDlg = $('addDlg'), confirmDlg = $('confirmDlg');
+/* Own overlay modals (iOS Safari handles <dialog> inconsistently) */
+let tapLockUntil = 0;
+const tapLocked = ()=> Date.now() < tapLockUntil;
+const isOpen = (m)=> !m.hidden;
+const canAutofocus = ()=> !(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+const anyModal = ()=> [gate,addDlg,confirmDlg].some(isOpen);
+let lockY = 0;
+function openModal(m){
+  if(!anyModal()){ lockY = window.scrollY; document.body.style.top = (-lockY)+'px'; document.body.classList.add('modal-open'); }
+  m.hidden = false;
+}
+function closeModal(m){
+  m.hidden = true;
+  if(!anyModal()){ document.body.classList.remove('modal-open'); document.body.style.top = ''; window.scrollTo(0, lockY); }
+  tapLockUntil = Date.now()+800;      // swallow the stray tap that can land on the page underneath
+}
+function confirmDialog(msg){
+  return new Promise(resolve=>{
+    $('confirmMsg').textContent = msg;
+    const yes = $('confirmYes'), no = $('confirmNo');
+    yes.disabled = true; openModal(confirmDlg);
+    const timer = setTimeout(()=>{ yes.disabled = false; }, 900);   // can't be confirmed by a fast double tap
+    const done = (v)=>{ clearTimeout(timer); yes.onclick = no.onclick = null; closeModal(confirmDlg); resolve(v); };
+    yes.onclick = ()=>done(true); no.onclick = ()=>done(false); no.focus();
+  });
+}
+document.addEventListener('keydown', e=>{
+  if(e.key!=='Escape') return;
+  if(isOpen(confirmDlg)) $('confirmNo').click(); else if(isOpen(addDlg)) closeModal(addDlg);
+});
 let gateStep = 'code';
 function showGate(step){
   gateStep = step;
@@ -290,8 +341,8 @@ function showGate(step){
   $('gateWho').classList.toggle('hidden', step!=='who');
   $('gateErr').textContent='';
   $('gateGo').textContent = step==='code' ? 'Continue' : "Let's go";
-  if(!gate.open) gate.showModal();
-  (step==='code' ? $('codeIn') : $('whoIn')).focus();
+  if(!isOpen(gate)) openModal(gate);
+  if(canAutofocus()) (step==='code' ? $('codeIn') : $('whoIn')).focus();
 }
 function fillWho(){
   const s=$('whoIn'); s.replaceChildren(el('option',{value:'',text:'Choose your name…'}), ...state.people.map(p=>el('option',{value:p,text:p})));
@@ -308,7 +359,7 @@ $('gateForm').addEventListener('submit', async (e)=>{
     state.people=r.people; store.set(KEY.code,code); fillWho(); showGate('who');
   }else{
     const v=$('whoIn').value; if(!v){ $('gateErr').textContent='Please choose your name.'; return; }
-    state.me=v; store.set(KEY.me,v); gate.close(); await start();
+    state.me=v; store.set(KEY.me,v); closeModal(gate); await start();
   }
 });
 
@@ -333,7 +384,7 @@ async function start(){
   const ld2 = $('loading'); if(ld2) ld2.classList.add('hidden');
   if(!polling){
     polling = true;
-    const tick = ()=>{ if(!document.hidden && !addDlg.open && !gate.open) refresh(true); };
+    const tick = ()=>{ if(!document.hidden && !anyModal()) refresh(true); };
     setInterval(tick, 45000);
     document.addEventListener('visibilitychange', tick);
   }
@@ -466,6 +517,7 @@ function makeSnow(){
   }
 }
 async function setClaim(g, on, btn){
+  if(tapLocked()) return;
   const before = {claimed:g.claimed, mine:g.mine};
   const rect = btn ? btn.getBoundingClientRect() : null;
   g.claimed = on; g.mine = on; renderList();
@@ -476,12 +528,25 @@ async function setClaim(g, on, btn){
   }
   const r = await call(on?'claim':'unclaim',{id:g.id});
   if(!r.ok){ g.claimed=before.claimed; g.mine=before.mine; renderList(); toast(errText(r)); if(r.error==='already_claimed'||r.error==='not_found') refresh(true); }
-  else if(on) toast('Marked! Everyone else will see “Elf is working on this”.');
+  else {
+    // Confirm the server really stored it: re-read the list and trust that.
+    const v = await call('list');
+    if(v.ok){
+      const sg = v.gifts.find(x=>x.id===g.id);
+      const saved = on ? !!(sg && sg.claimed && sg.mine) : !!(sg && !sg.claimed);
+      state.people = v.people; state.gifts = v.gifts; state.sig = JSON.stringify([v.people,v.gifts]); render();
+      if(saved){ if(on) toast('Marked! Everyone else will see “Elf is working on this”.'); }
+      else toast("The server did not save that change. Check the Google Sheet deployment (see SETUP.md).");
+      return;
+    }
+    if(on) toast('Marked! Everyone else will see “Elf is working on this”.');
+  }
   state.sig = JSON.stringify([state.people,state.gifts]);
 }
 async function removeGift(g){
+  if(tapLocked()) return;
   const msg = g.claimed ? `“${g.item}” is already with Santa. Remove it anyway?` : `Remove “${g.item}” from ${g.person}'s list?`;
-  if(!confirm(msg)) return;
+  if(!(await confirmDialog(msg))) return;
   const idx = state.gifts.indexOf(g); state.gifts.splice(idx,1); render();
   const r = await call('remove',{id:g.id});
   if(!r.ok && r.error!=='not_found'){ state.gifts.splice(idx,0,g); render(); toast(errText(r)); }
@@ -489,12 +554,12 @@ async function removeGift(g){
 }
 
 /* add dialog */
-const addDlg = $('addDlg');
 function openAdd(){
+  if(tapLocked()) return;
   $('addForm').reset(); $('addErr').textContent='';
   $('fPerson').replaceChildren(...state.people.map(p=>el('option',{value:p,text:p+(p===state.me?' (me)':'')})));
   $('fPerson').value = state.view;
-  fillCats(); addDlg.showModal(); $('fItem').focus();
+  fillCats(); openModal(addDlg); if(canAutofocus()) $('fItem').focus();
 }
 function fillCats(){
   const cats = [...new Set(state.gifts.filter(g=>g.person===$('fPerson').value).map(g=>g.category).filter(Boolean))];
@@ -502,7 +567,7 @@ function fillCats(){
 }
 $('fPerson').addEventListener('change', fillCats);
 $('addBtn').addEventListener('click', openAdd);
-$('addCancel').addEventListener('click', ()=>addDlg.close());
+$('addCancel').addEventListener('click', ()=>closeModal(addDlg));
 $('addForm').addEventListener('submit', async (e)=>{
   e.preventDefault();
   const gift = { person:$('fPerson').value, item:$('fItem').value.trim(), variation:$('fVar').value.trim(), size:$('fSize').value.trim(),
@@ -512,7 +577,7 @@ $('addForm').addEventListener('submit', async (e)=>{
   const r = await call('add',{gift});
   $('addSave').disabled = false;
   if(!r.ok){ $('addErr').textContent = errText(r); return; }
-  addDlg.close();
+  closeModal(addDlg);
   state.gifts.push({...gift, id:r.id, claimed:false, mine:false});
   state.view = gift.person; state.q=''; render(); toast('Added to '+gift.person+"'s list.");
   state.sig = JSON.stringify([state.people,state.gifts]);
@@ -533,15 +598,26 @@ function countdown(){
   }
 }
 (async function init(){
+  // Safety: if this file was ever saved from a running page, popups can be baked in as "open". Always start closed.
+  document.querySelectorAll('.modal').forEach(m=>{ m.hidden = true; });
+  document.querySelectorAll('dialog').forEach(d=>{ d.removeAttribute('open'); d.style.display='none'; });
+  document.body.classList.remove('modal-open'); document.body.style.top='';
+  $('ver').textContent = 'v'+document.querySelector('meta[name=app-version]').content;
+  if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.scrollTo(0,0);
   countdown(); makeSnow();
   if(demo) $('demoBar').classList.remove('hidden');
   if(demo){ state.code='demo'; state.people=demoLoad().people; fillWho(); }
   if(!state.code){ showGate('code'); return; }
-  if(!state.people.length){ const r=await call('people'); if(r.ok){ state.people=r.people; fillWho(); } else if(r.error==='bad_code'){ store.del(KEY.code); state.code=null; showGate('code'); return; } }
+  if(!state.people.length){
+    const r = await call('people');
+    if(r.ok){ state.people=r.people; fillWho(); }
+    else if(r.error==='bad_code'){ store.del(KEY.code); state.code=null; showGate('code'); return; }
+    else { $('main').replaceChildren(el('div',{class:'empty'}, errText(r), el('br'), el('br'), el('button',{class:'btn',type:'button',text:'Try again',onclick:()=>location.reload()}))); return; }
+  }
   if(!state.me || !state.people.includes(state.me)){ showGate('who'); return; }
   await start();
 })();
 </script>
-
-
-</body></html>
+</body>
+</html>
