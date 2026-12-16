@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Christmas List</title>
-<meta name="app-version" content="2026-12-15.7">
+<meta name="app-version" content="2026-12-15.8">
 <style>
 :root{
   --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
@@ -315,7 +315,7 @@ const errText = (r)=> (r&&r.error==='server_error'&&r.detail) ? 'Server error: '
 
 /* ============ state ============ */
 const newGid = ()=>{ let g=store.get(KEY.gid); if(!g){ g=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>(b%36).toString(36)).join(''); store.set(KEY.gid,g); } return g; };
-const state = { code:store.get(KEY.code), guest:store.get(KEY.guest)==='1', gid:newGid(), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'' };
+const state = { code:store.get(KEY.code), guest:store.get(KEY.guest)==='1', gid:newGid(), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'', hold:new Set() };
 
 /* ============ gate (family code + who are you) ============ */
 const gate = $('gate'), addDlg = $('addDlg'), confirmDlg = $('confirmDlg');
@@ -433,7 +433,7 @@ function renderList(){
   if(state.hideClaimed && !own) items = items.filter(g=>!g.claimed);
   // Order: boosted (newest boost first) > normal gifts by section > claimed gifts at the very bottom.
   // The owner never sees claims on their own list, so for them nothing moves down.
-  const isClaimed = (g)=> g.claimed && !own, isBoost = (g)=> !!g.boost && !isClaimed(g);
+  const isClaimed = (g)=> g.claimed && !own && !state.hold.has(g.id), isBoost = (g)=> !!g.boost && !isClaimed(g);
   const byCat = (arr)=> arr.map((g,i)=>[g,i]).sort((a,b)=>{
     const ca=a[0].category||'', cb=b[0].category||''; if(ca===cb) return a[1]-b[1]; if(!ca) return -1; if(!cb) return 1; return a[1]-b[1];
   }).map(x=>x[0]);
@@ -478,7 +478,7 @@ function giftCard(g, own){
   if(g.variation) chips.push(el('span',{class:'chip'}, el('b',{text:'Option: '}), g.variation));
   if(g.size) chips.push(el('span',{class:'chip'}, el('b',{text:'Size: '}), g.size));
   const links = safeLinks(g.link).map(l=>el('a',{href:l.href,target:'_blank',rel:'noopener noreferrer',text:'🔗 '+l.label}));
-  const isB = !!g.boost && !(g.claimed && !own);
+  const isB = !!g.boost && !(g.claimed && !own && !state.hold.has(g.id));
   const left = el('div',{}, isB ? el('div',{class:'ribbon'}, el('span',{class:'st','aria-hidden':'true',text:'⭐'}), ' Boosted') : null, el('div',{class:'name',text:g.item}),
     chips.length? el('div',{class:'chips'},chips):null,
     g.notes? el('div',{class:'note',text:g.notes}):null,
@@ -549,25 +549,40 @@ function makeSnow(){
     box.append(f);
   }
 }
+// Re-render, but let cards glide from their old position to the new one instead of jumping.
+function flipRender(){
+  const first = new Map([...document.querySelectorAll('.gift')].map(c=>[c.dataset.id, c.getBoundingClientRect().top]));
+  render();
+  if(reduceMotion()) return;
+  document.querySelectorAll('.gift').forEach(c=>{
+    const f = first.get(c.dataset.id); if(f==null) return;
+    const d = f - c.getBoundingClientRect().top; if(Math.abs(d)<2) return;
+    c.style.position='relative'; c.style.zIndex='3';
+    const a = c.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:Math.min(1800,700+Math.abs(d)*0.6),easing:'cubic-bezier(.25,.8,.25,1)'});
+    a.onfinish = ()=>{ c.style.zIndex=''; };
+  });
+}
 async function setClaim(g, on, btn){
   if(tapLocked()) return;
   const before = {claimed:g.claimed, mine:g.mine};
   const rect = btn ? btn.getBoundingClientRect() : null;
-  g.claimed = on; g.mine = on; renderList();
+  if(on) state.hold.add(g.id); else state.hold.delete(g.id);
+  g.claimed = on; g.mine = on; if(on) renderList(); else flipRender();
   if(on){
     if(rect){ const cx = rect.left+rect.width/2, cy = rect.top+rect.height/2;
       if(reduceMotion()) burst(cx,cy); else sleighFlyBy(cx, cy, ()=>burst(cx,cy)); }
     const c = document.querySelector('.gift[data-id="'+CSS.escape(g.id)+'"]'); if(c) c.classList.add('pop');
   }
   const r = await call(on?'claim':'unclaim',{id:g.id});
-  if(!r.ok){ g.claimed=before.claimed; g.mine=before.mine; renderList(); toast(errText(r)); if(r.error==='already_claimed'||r.error==='not_found') refresh(true); }
+  if(on) setTimeout(()=>{ if(state.hold.delete(g.id)) flipRender(); }, reduceMotion()?500:2600); // let the sleigh finish, then glide to the bottom
+  if(!r.ok){ state.hold.delete(g.id); g.claimed=before.claimed; g.mine=before.mine; renderList(); toast(errText(r)); if(r.error==='already_claimed'||r.error==='not_found') refresh(true); }
   else {
     // Confirm the server really stored it: re-read the list and trust that.
     const v = await call('list');
     if(v.ok){
       const sg = v.gifts.find(x=>x.id===g.id);
       const saved = on ? !!(sg && sg.claimed && sg.mine) : !!(sg && !sg.claimed);
-      state.people = v.people; state.gifts = v.gifts; state.sig = JSON.stringify([v.people,v.gifts]); render();
+      state.people = v.people; state.gifts = v.gifts; state.sig = JSON.stringify([v.people,v.gifts]); flipRender();
       if(saved){ if(on) toast('Marked! Everyone else will see “Elf is working on this”.'); }
       else toast("The server did not save that change. Check the Google Sheet deployment (see SETUP.md).");
       return;
