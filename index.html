@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Christmas List</title>
-<meta name="app-version" content="2026-12-15.4">
+<meta name="app-version" content="2026-12-15.5">
 <style>
 :root{
   --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
@@ -104,6 +104,15 @@ body.modal-open .fab,body.modal-open .toast{display:none}
 .top-inner{position:relative;z-index:1}
 .snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .flake{position:absolute;top:-14px;color:#fff;opacity:.75;animation:fall linear infinite}
+/* boosted gifts: gold glow that never stops */
+.gift.boosted{border-color:var(--gold);background:linear-gradient(180deg,#fffbea,#fff);animation:glow 2.6s ease-in-out infinite;position:relative}
+.ribbon{display:inline-block;font-size:.78rem;font-weight:700;color:#7a5a00;background:#ffe9a8;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+.ribbon .st{display:inline-block;animation:twinkle 1.8s ease-in-out infinite}
+.btn.boost{background:#fff;color:#7a5a00;border-color:var(--gold)}
+.btn.boost:hover{background:#fff4cc}
+.btn.boost.on{background:#ffe9a8}
+.cat.boostcat{color:#7a5a00}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(212,160,23,.0),0 0 6px rgba(212,160,23,.35)}50%{box-shadow:0 0 0 3px rgba(212,160,23,.28),0 0 18px rgba(212,160,23,.65)}}
 @keyframes fall{to{transform:translate(24px,170px)}}
 .burst{position:fixed;z-index:30;pointer-events:none;font-size:1.3rem;will-change:transform,opacity}
 @keyframes pop{0%{transform:scale(.97)}45%{transform:scale(1.035)}100%{transform:scale(1)}}
@@ -117,7 +126,7 @@ body.modal-open .fab,body.modal-open .toast{display:none}
 .tw{display:inline-block;animation:twinkle 1.8s ease-in-out infinite}
 .tw.b{animation-delay:.9s}
 @keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(25deg)}}
-@media (prefers-reduced-motion:reduce){ .snow{display:none} .gift.pop{animation:none} .pill .elf,.pill .hammer,.tw{animation:none} .tw{opacity:1} }
+@media (prefers-reduced-motion:reduce){ .gift.boosted{animation:none;box-shadow:0 0 0 2px rgba(212,160,23,.55)} .ribbon .st{animation:none} .snow{display:none} .gift.pop{animation:none} .pill .elf,.pill .hammer,.tw{animation:none} .tw{opacity:1} }
 </style>
 </head>
 <body>
@@ -260,7 +269,7 @@ function demoCall(action, p){
   if(action==='list'){
     return {ok:true, people:db.people, gifts:db.gifts.map(g=>{
       const own=g.person===me, claimed=!own&&g.status==='santa';
-      return {id:g.id,person:g.person,category:g.category,item:g.item,variation:g.variation,size:g.size,link:g.link,notes:g.notes,claimed,mine:claimed&&g.claimedBy===me};
+      return {id:g.id,person:g.person,category:g.category,item:g.item,variation:g.variation,size:g.size,link:g.link,notes:g.notes,claimed,mine:claimed&&g.claimedBy===me,boost:g.boost||''};
     })};
   }
   if(action==='add'){
@@ -275,6 +284,11 @@ function demoCall(action, p){
     if(g.person===me) return {ok:false,error:'own_gift'};
     if(g.status==='santa' && g.claimedBy!==me) return {ok:false,error:'already_claimed'};
     g.status='santa'; g.claimedBy=me; demoSave(); return {ok:true};
+  }
+  if(action==='boost'){
+    if(g.person!==me) return {ok:false,error:'not_owner'};
+    if(p.on!==false) db.gifts.forEach(x=>{ if(x.person===me) x.boost=''; });
+    g.boost = p.on===false ? '' : new Date().toISOString(); demoSave(); return {ok:true};
   }
   if(action==='unclaim'){
     if(g.status!=='santa') return {ok:true};
@@ -295,7 +309,7 @@ const ERR = {
   bad_code:'That code is not right.', duplicate_codes:'Two people have the same code in the sheet. Ask Erik to fix it.', no_codes:'No codes are set up yet.', network:"Couldn't reach the list. Check your connection and try again.",
   already_claimed:'Someone just sent that gift to Santa.', not_yours:"Only the person who marked it can undo it.",
   own_gift:"You can't mark gifts on your own list.", not_found:'That gift was already removed.',
-  unknown_person:'Pick who you are again.', item_required:'Please enter a gift name.', server_error:'Something went wrong on the server.'
+  unknown_person:'Pick who you are again.', not_owner:'Only the owner of a list can boost its gifts.', item_required:'Please enter a gift name.', server_error:'Something went wrong on the server.'
 };
 const errText = (r)=> (r&&r.error==='server_error'&&r.detail) ? 'Server error: '+r.detail : (ERR[r&&r.error] || 'Something went wrong. Please try again.');
 
@@ -413,9 +427,16 @@ function renderList(){
   const q = state.q.trim().toLowerCase();
   if(q) items = items.filter(g=>[g.item,g.variation,g.size,g.notes,g.category].join(' ').toLowerCase().includes(q));
   if(state.hideClaimed && !own) items = items.filter(g=>!g.claimed);
-  items = items.map((g,i)=>[g,i]).sort((a,b)=>{
+  // Order: boosted (newest boost first) > normal gifts by section > claimed gifts at the very bottom.
+  // The owner never sees claims on their own list, so for them nothing moves down.
+  const isClaimed = (g)=> g.claimed && !own, isBoost = (g)=> !!g.boost && !isClaimed(g);
+  const byCat = (arr)=> arr.map((g,i)=>[g,i]).sort((a,b)=>{
     const ca=a[0].category||'', cb=b[0].category||''; if(ca===cb) return a[1]-b[1]; if(!ca) return -1; if(!cb) return 1; return a[1]-b[1];
   }).map(x=>x[0]);
+  const boosted = items.filter(isBoost).sort((a,b)=> String(b.boost).localeCompare(String(a.boost)));
+  const normal = byCat(items.filter(g=>!isBoost(g) && !isClaimed(g)));
+  const claimedGifts = items.filter(isClaimed);
+  items = [...boosted, ...normal, ...claimedGifts];
 
   const main = $('main');
   const keepSearch = document.activeElement && document.activeElement.id==='q';
@@ -434,13 +455,17 @@ function renderList(){
   }
   nodes.push(tools);
   if(!items.length) nodes.push(el('div',{class:'empty',text: total ? 'Nothing matches.' : 'No gifts yet. Tap “Add a gift” to start this list.'}));
+  if(boosted.length) nodes.push(el('div',{class:'cat boostcat',text:'⭐ Most wanted'}));
+  for(const g of boosted) nodes.push(giftCard(g, own));
   let lastCat = null;
-  for(const g of items){
+  for(const g of normal){
     const c = g.category||'';
     if(c && c!==lastCat) nodes.push(el('div',{class:'cat',text:c}));
     lastCat = c;
     nodes.push(giftCard(g, own));
   }
+  if(claimedGifts.length) nodes.push(el('div',{class:'cat',text:'🧝 With the elves'}));
+  for(const g of claimedGifts) nodes.push(giftCard(g, own));
   main.replaceChildren(...nodes);
   if(keepSearch){ const q=$('q'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length);} }
 }
@@ -449,7 +474,8 @@ function giftCard(g, own){
   if(g.variation) chips.push(el('span',{class:'chip'}, el('b',{text:'Option: '}), g.variation));
   if(g.size) chips.push(el('span',{class:'chip'}, el('b',{text:'Size: '}), g.size));
   const links = safeLinks(g.link).map(l=>el('a',{href:l.href,target:'_blank',rel:'noopener noreferrer',text:'🔗 '+l.label}));
-  const left = el('div',{}, el('div',{class:'name',text:g.item}),
+  const isB = !!g.boost && !(g.claimed && !own);
+  const left = el('div',{}, isB ? el('div',{class:'ribbon'}, el('span',{class:'st','aria-hidden':'true',text:'⭐'}), ' Boosted') : null, el('div',{class:'name',text:g.item}),
     chips.length? el('div',{class:'chips'},chips):null,
     g.notes? el('div',{class:'note',text:g.notes}):null,
     links.length? el('div',{class:'links'},links):null);
@@ -459,9 +485,9 @@ function giftCard(g, own){
     else if(g.claimed) { const pill = el('span',{class:'pill'}, el('span',{class:'elf','aria-hidden':'true',text:'🧝'}), el('span',{class:'hammer','aria-hidden':'true',text:'🔨'}), ' Elf is working on this');
       pill.style.setProperty('--d', (-Math.random()*5).toFixed(2)+'s'); act.append(pill); }
     else act.append(el('button',{class:'btn santa',type:'button',text:'🎅 Send it to Santa',onclick:(e)=>setClaim(g,true,e.currentTarget)}));
-  } else act.append(el('span'));
+  } else act.append(el('button',{class:'btn boost'+(g.boost?' on':''),type:'button',text: g.boost ? '⭐ Boosted (tap to remove)' : (state.gifts.some(x=>x.person===g.person&&x.boost) ? '⭐ Boost this one instead' : '⭐ Boost this gift'),onclick:()=>setBoost(g,!g.boost)}));
   act.append(el('button',{class:'x',type:'button',text:'Remove','aria-label':'Remove '+g.item,onclick:()=>removeGift(g)}));
-  const card = el('div',{class:'gift'+(g.claimed?' claimed':''),'data-id':g.id}, left, act);
+  const card = el('div',{class:'gift'+(g.claimed&&!own?' claimed':'')+(isB?' boosted':''),'data-id':g.id}, left, act);
   if(g.claimed && g.mine) left.querySelector('.name').after(el('div',{class:'note',text:'You marked this one. Others see only “Elf is working on this”.'}));
   return card;
 }
@@ -545,6 +571,19 @@ async function setClaim(g, on, btn){
     if(on) toast('Marked! Everyone else will see “Elf is working on this”.');
   }
   state.sig = JSON.stringify([state.people,state.gifts]);
+}
+async function setBoost(g, on){
+  if(tapLocked()) return;
+  const before = g.boost, prev = state.gifts.filter(x=>x.person===g.person && x.boost && x.id!==g.id).map(x=>[x,x.boost]);
+  if(on) prev.forEach(([x])=>x.boost='');   // one boost at a time
+  g.boost = on ? new Date().toISOString() : ''; renderList();
+  const r = await call('boost',{id:g.id,on});
+  if(!r.ok){ g.boost = before; prev.forEach(([x,b])=>x.boost=b); renderList(); toast(errText(r)); return; }
+  const v = await call('list');
+  if(v.ok){ state.people=v.people; state.gifts=v.gifts; state.sig=JSON.stringify([v.people,v.gifts]); renderList();
+    const sg = v.gifts.find(x=>x.id===g.id);
+    if(sg && !!sg.boost!==on) toast('The server did not save that change. Try again in a moment.');
+    else toast(on ? 'Boosted! It now sits at the top of your list. (One boost at a time.)' : 'Boost removed.'); }
 }
 async function removeGift(g){
   if(tapLocked()) return;
