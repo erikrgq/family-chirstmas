@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Christmas List</title>
-<meta name="app-version" content="2026-12-15.8">
+<meta name="app-version" content="2026-12-16.1">
 <style>
 :root{
   --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
@@ -68,6 +68,7 @@ main{max-width:860px;margin:0 auto;padding:16px 14px 120px}
 .btn.santa{background:#fff;color:var(--red);border-color:var(--red)}
 .btn.santa:hover{background:var(--redtint)}
 .pill{display:inline-block;background:var(--green);color:#fff;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:600;text-align:center}
+.mini{display:inline-flex;gap:6px;align-items:center}
 .x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:.82rem;padding:6px;min-height:32px;text-decoration:underline}
 .x:hover{color:var(--red)}
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
@@ -174,8 +175,8 @@ body.modal-open .fab,body.modal-open .toast{display:none}
 <!-- Add gift -->
 <div class="modal" id="addDlg" role="dialog" aria-modal="true" aria-label="Add a gift" hidden>
   <form class="dlg" id="addForm">
-    <h3>Add a gift</h3>
-    <p>Anyone can add to anyone’s list.</p>
+    <h3 id="addTitle">Add a gift</h3>
+    <p id="addHelp">Anyone can add to anyone’s list.</p>
     <label for="fPerson">For</label>
     <select id="fPerson"></select>
     <label for="fItem">Gift *</label>
@@ -279,6 +280,7 @@ function demoCall(action, p){
     demoSave(); return {ok:true,id};
   }
   const g = find(p.id); if(!g) return {ok:false,error:'not_found'};
+  if(action==='edit'){ const e=p.gift||{}; if(!e.item) return {ok:false,error:'item_required'}; Object.assign(g,{item:e.item,variation:e.variation||'',size:e.size||'',link:e.link||'',notes:e.notes||'',category:e.category||''}); demoSave(); return {ok:true}; }
   if(action==='remove'){ db.gifts.splice(db.gifts.indexOf(g),1); demoSave(); return {ok:true}; }
   if(action==='claim'){
     if(g.person===me) return {ok:false,error:'own_gift'};
@@ -315,7 +317,7 @@ const errText = (r)=> (r&&r.error==='server_error'&&r.detail) ? 'Server error: '
 
 /* ============ state ============ */
 const newGid = ()=>{ let g=store.get(KEY.gid); if(!g){ g=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>(b%36).toString(36)).join(''); store.set(KEY.gid,g); } return g; };
-const state = { code:store.get(KEY.code), guest:store.get(KEY.guest)==='1', gid:newGid(), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'', hold:new Set() };
+const state = { code:store.get(KEY.code), guest:store.get(KEY.guest)==='1', gid:newGid(), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'', hold:new Set(), editId:null };
 
 /* ============ gate (family code + who are you) ============ */
 const gate = $('gate'), addDlg = $('addDlg'), confirmDlg = $('confirmDlg');
@@ -490,7 +492,7 @@ function giftCard(g, own){
       pill.style.setProperty('--d', (-Math.random()*5).toFixed(2)+'s'); act.append(pill); }
     else act.append(el('button',{class:'btn santa',type:'button',text:'🎅 Send it to Santa',onclick:(e)=>setClaim(g,true,e.currentTarget)}));
   } else act.append(el('button',{class:'btn boost'+(g.boost?' on':''),type:'button',text: g.boost ? '⭐ Boosted (tap to remove)' : (state.gifts.some(x=>x.person===g.person&&x.boost) ? '⭐ Boost this one instead' : '⭐ Boost this gift'),onclick:()=>setBoost(g,!g.boost)}));
-  if(!state.guest) act.append(el('button',{class:'x',type:'button',text:'Remove','aria-label':'Remove '+g.item,onclick:()=>removeGift(g)}));
+  if(!state.guest) act.append(el('span',{class:'mini'}, el('button',{class:'x',type:'button',text:'Edit','aria-label':'Edit '+g.item,onclick:()=>openEdit(g)}), el('button',{class:'x',type:'button',text:'Remove','aria-label':'Remove '+g.item,onclick:()=>removeGift(g)})));
   const card = el('div',{class:'gift'+(g.claimed&&!own?' claimed':'')+(isB?' boosted':''),'data-id':g.id}, left, act);
   if(g.claimed && g.mine) left.querySelector('.name').after(el('div',{class:'note',text:'You marked this one. Others see only “Elf is working on this”.'}));
   return card;
@@ -615,8 +617,23 @@ async function removeGift(g){
 }
 
 /* add dialog */
+function setAddMode(editing){
+  $('addTitle').textContent = editing ? 'Edit gift' : 'Add a gift';
+  $('addHelp').textContent = editing ? 'Changes show up for everyone. Claim marks stay as they are.' : 'Anyone can add to anyone’s list.';
+  $('addSave').textContent = editing ? 'Save changes' : 'Add gift';
+  $('fPerson').disabled = !!editing;
+}
+function openEdit(g){
+  if(tapLocked()) return;
+  state.editId = g.id; setAddMode(true);
+  $('addForm').reset(); $('addErr').textContent='';
+  $('fPerson').replaceChildren(el('option',{value:g.person,text:g.person})); $('fPerson').value=g.person;
+  $('fItem').value=g.item||''; $('fVar').value=g.variation||''; $('fSize').value=g.size||''; $('fLink').value=g.link||''; $('fNotes').value=g.notes||''; $('fCat').value=g.category||'';
+  fillCats(); openModal(addDlg); if(canAutofocus()) $('fItem').focus();
+}
 function openAdd(){
   if(tapLocked()) return;
+  state.editId = null; setAddMode(false);
   $('addForm').reset(); $('addErr').textContent='';
   $('fPerson').replaceChildren(...state.people.map(p=>el('option',{value:p,text:p+(p===state.me?' (me)':'')})));
   $('fPerson').value = state.view;
@@ -634,6 +651,15 @@ $('addForm').addEventListener('submit', async (e)=>{
   const gift = { person:$('fPerson').value, item:$('fItem').value.trim(), variation:$('fVar').value.trim(), size:$('fSize').value.trim(),
                  link:$('fLink').value.trim(), notes:$('fNotes').value.trim(), category:$('fCat').value.trim() };
   if(!gift.item){ $('addErr').textContent='Please enter a gift name.'; return; }
+  if(state.editId){
+    $('addSave').disabled = true;
+    const id = state.editId, r = await call('edit',{id, gift});
+    $('addSave').disabled = false;
+    if(!r.ok){ $('addErr').textContent = errText(r); return; }
+    closeModal(addDlg); state.editId = null;
+    const g = state.gifts.find(x=>x.id===id); if(g) Object.assign(g, {item:gift.item, variation:gift.variation, size:gift.size, link:gift.link, notes:gift.notes, category:gift.category});
+    render(); toast('Saved.'); state.sig = JSON.stringify([state.people,state.gifts]); return;
+  }
   $('addSave').disabled = true;
   const r = await call('add',{gift});
   $('addSave').disabled = false;
