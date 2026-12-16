@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Christmas List</title>
-<meta name="app-version" content="2026-12-15.5">
+<meta name="app-version" content="2026-12-15.7">
 <style>
 :root{
   --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
@@ -157,7 +157,7 @@ body.modal-open .fab,body.modal-open .toast{display:none}
   <form class="dlg" id="gateForm">
     <h3>🎅 Welcome!</h3>
     <div id="gateCode">
-      <p id="codeHelp">Enter your personal code to open the list.</p>
+      <p id="codeHelp">Enter your code to open the list. Guests: use the guest code you were given.</p>
       <label for="codeIn">Your code</label>
       <input id="codeIn" type="password" autocomplete="off" autocapitalize="off">
     </div>
@@ -222,7 +222,7 @@ const SEED = {people:[],gifts:[]};
 /* ============ helpers ============ */
 const $ = (id) => document.getElementById(id);
 const demo = !CONFIG.API_URL;
-const KEY = { code:'xmas.code', me:'xmas.me', demo:'xmas.demo.v1' };
+const KEY = { code:'xmas.code', me:'xmas.me', demo:'xmas.demo.v1', guest:'xmas.guest', gid:'xmas.gid' };
 const mem = {};
 const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return mem[k] ?? null; } },
@@ -301,7 +301,7 @@ async function call(action, payload={}){
   if(demo) return demoCall(action, payload);
   try{
     const res = await fetch(CONFIG.API_URL,{ method:'POST',
-      body: JSON.stringify({code:state.code, me:state.me, action, ...payload}) }); // text/plain: no CORS preflight
+      body: JSON.stringify({code:state.code, gid:state.gid, action, ...payload}) }); // text/plain: no CORS preflight
     return await res.json();
   }catch(e){ return {ok:false,error:'network'}; }
 }
@@ -309,12 +309,13 @@ const ERR = {
   bad_code:'That code is not right.', duplicate_codes:'Two people have the same code in the sheet. Ask Erik to fix it.', no_codes:'No codes are set up yet.', network:"Couldn't reach the list. Check your connection and try again.",
   already_claimed:'Someone just sent that gift to Santa.', not_yours:"Only the person who marked it can undo it.",
   own_gift:"You can't mark gifts on your own list.", not_found:'That gift was already removed.',
-  unknown_person:'Pick who you are again.', not_owner:'Only the owner of a list can boost its gifts.', item_required:'Please enter a gift name.', server_error:'Something went wrong on the server.'
+  unknown_person:'Pick who you are again.', not_owner:'Only the owner of a list can boost its gifts.', guest_readonly:'Guests can look and mark gifts, but not add or remove. Use your personal code for that.', item_required:'Please enter a gift name.', server_error:'Something went wrong on the server.'
 };
 const errText = (r)=> (r&&r.error==='server_error'&&r.detail) ? 'Server error: '+r.detail : (ERR[r&&r.error] || 'Something went wrong. Please try again.');
 
 /* ============ state ============ */
-const state = { code:store.get(KEY.code), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'' };
+const newGid = ()=>{ let g=store.get(KEY.gid); if(!g){ g=Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>(b%36).toString(36)).join(''); store.set(KEY.gid,g); } return g; };
+const state = { code:store.get(KEY.code), guest:store.get(KEY.guest)==='1', gid:newGid(), me:store.get(KEY.me), people:[], gifts:[], view:null, q:'', hideClaimed:false, sig:'' };
 
 /* ============ gate (family code + who are you) ============ */
 const gate = $('gate'), addDlg = $('addDlg'), confirmDlg = $('confirmDlg');
@@ -371,13 +372,15 @@ $('gateForm').addEventListener('submit', async (e)=>{
     const r=await call('people');
     if(!r.ok){ $('gateErr').textContent=errText(r); state.code=null; return; }
     state.people=r.people; store.set(KEY.code,code);
-    if(r.me){ state.me=r.me; store.set(KEY.me,r.me); $('codeIn').value=''; closeModal(gate); await start(); return; } // personal code: the server knows who you are
+    if(r.me){ state.guest=!!r.guest; if(state.guest){ store.set(KEY.guest,'1'); store.del(KEY.me); } else { store.del(KEY.guest); store.set(KEY.me,r.me); } state.me=r.me; $('codeIn').value=''; closeModal(gate); await start(); return; } // the server knows who you are from your code
     fillWho(); showGate('who'); // demo mode only
   }else{
     const v=$('whoIn').value; if(!v){ $('gateErr').textContent='Please choose your name.'; return; }
     state.me=v; store.set(KEY.me,v); closeModal(gate); await start();
   }
 });
+
+function leaveGuest(){ state.guest=false; store.del(KEY.guest); store.del(KEY.code); store.del(KEY.me); state.me=null; state.code=null; state.view=null; $('main').replaceChildren(); showGate('code'); }
 
 /* ============ data ============ */
 async function refresh(silent){
@@ -387,11 +390,11 @@ async function refresh(silent){
     if(r.error==='unknown_person'){ if(!demo){ store.del(KEY.code); store.del(KEY.me); state.code=null; state.me=null; showGate('code'); return; } store.del(KEY.me); state.me=null; const p=await call('people'); if(p.ok){state.people=p.people; fillWho();} showGate('who'); return; }
     if(!silent) toast(errText(r)); return;
   }
-  if(r.me){ state.me=r.me; store.set(KEY.me,r.me); }
+  if(r.me){ state.me=r.me; if(r.guest!==undefined) state.guest=!!r.guest; if(!state.guest) store.set(KEY.me,r.me); }
   const sig = JSON.stringify([r.people,r.gifts]);
   if(silent && sig===state.sig) return;
   state.sig=sig; state.people=r.people; state.gifts=r.gifts;
-  if(!state.view || !state.people.includes(state.view)) state.view = state.people.includes(state.me) ? state.me : state.people[0];
+  if(!state.view || !state.people.includes(state.view)) state.view = (!state.guest && state.people.includes(state.me)) ? state.me : state.people[0];
   render();
 }
 let polling = false;
@@ -409,19 +412,20 @@ async function start(){
 
 /* ============ render ============ */
 function render(){
-  const meName = state.me;
-  $('who').replaceChildren(el('div',{text:'Signed in as '+meName}), el('button',{type:'button',text:demo?'Not you? Switch':'Not you? Sign out',onclick:()=>{
-    store.del(KEY.me); state.me=null; if(demo){ fillWho(); showGate('who'); } else { store.del(KEY.code); state.code=null; showGate('code'); } }}));
+  const meName = state.guest ? null : state.me;
+  if(state.guest) $('who').replaceChildren(el('div',{text:'Browsing as a guest'}), el('button',{type:'button',text:'Have a code? Sign in',onclick:leaveGuest}));
+  else $('who').replaceChildren(el('div',{text:'Signed in as '+meName}), el('button',{type:'button',text:demo?'Not you? Switch':'Not you? Sign out',onclick:()=>{
+    store.del(KEY.me); store.del(KEY.guest); state.guest=false; state.me=null; if(demo){ fillWho(); showGate('who'); } else { store.del(KEY.code); state.code=null; showGate('code'); } }}));
   // tabs
   const counts = {}; state.gifts.forEach(g=>counts[g.person]=(counts[g.person]||0)+1);
   $('tabs').replaceChildren(...state.people.map(p=>el('button',{
     class:'tab'+(p===meName?' me':''), role:'tab', 'aria-selected':String(p===state.view), onclick:()=>{state.view=p; state.q=''; render(); window.scrollTo({top:0});}},
     p, el('span',{class:'n',text:String(counts[p]||0)}))));
-  $('addBtn').classList.remove('hidden');
+  $('addBtn').classList.toggle('hidden', state.guest);
   renderList();
 }
 function renderList(){
-  const person = state.view, own = person===state.me;
+  const person = state.view, own = !state.guest && person===state.me;
   let items = state.gifts.filter(g=>g.person===person);
   const total = items.length, claimedN = items.filter(g=>g.claimed).length;
   const q = state.q.trim().toLowerCase();
@@ -486,7 +490,7 @@ function giftCard(g, own){
       pill.style.setProperty('--d', (-Math.random()*5).toFixed(2)+'s'); act.append(pill); }
     else act.append(el('button',{class:'btn santa',type:'button',text:'🎅 Send it to Santa',onclick:(e)=>setClaim(g,true,e.currentTarget)}));
   } else act.append(el('button',{class:'btn boost'+(g.boost?' on':''),type:'button',text: g.boost ? '⭐ Boosted (tap to remove)' : (state.gifts.some(x=>x.person===g.person&&x.boost) ? '⭐ Boost this one instead' : '⭐ Boost this gift'),onclick:()=>setBoost(g,!g.boost)}));
-  act.append(el('button',{class:'x',type:'button',text:'Remove','aria-label':'Remove '+g.item,onclick:()=>removeGift(g)}));
+  if(!state.guest) act.append(el('button',{class:'x',type:'button',text:'Remove','aria-label':'Remove '+g.item,onclick:()=>removeGift(g)}));
   const card = el('div',{class:'gift'+(g.claimed&&!own?' claimed':'')+(isB?' boosted':''),'data-id':g.id}, left, act);
   if(g.claimed && g.mine) left.querySelector('.name').after(el('div',{class:'note',text:'You marked this one. Others see only “Elf is working on this”.'}));
   return card;
@@ -650,14 +654,14 @@ function countdown(){
   countdown(); makeSnow();
   if(demo) $('demoBar').classList.remove('hidden');
   if(demo){ state.code='demo'; state.people=demoLoad().people; fillWho(); }
-  if(!state.code){ showGate('code'); return; }
+  if(!state.code && !state.guest){ showGate('code'); return; }
   if(!state.people.length){
     const r = await call('people');
     if(r.ok){ state.people=r.people; if(r.me){ state.me=r.me; store.set(KEY.me,r.me); } fillWho(); }
     else if(r.error==='bad_code'){ store.del(KEY.code); state.code=null; showGate('code'); return; }
     else { $('main').replaceChildren(el('div',{class:'empty'}, errText(r), el('br'), el('br'), el('button',{class:'btn',type:'button',text:'Try again',onclick:()=>location.reload()}))); return; }
   }
-  if(!state.me || !state.people.includes(state.me)){ showGate('who'); return; }
+  if(!state.guest && (!state.me || !state.people.includes(state.me))){ showGate('who'); return; }
   await start();
 })();
 </script>
