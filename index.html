@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family Christmas List</title>
-<meta name="app-version" content="2026-12-16.1">
+<meta name="app-version" content="2026-12-16.2">
 <style>
 :root{
   --bg:#faf6ee; --card:#ffffff; --ink:#27302b; --muted:#6b756e; --line:#e6dfd0;
@@ -672,16 +672,16 @@ $('addForm').addEventListener('submit', async (e)=>{
 
 /* ============ boot ============ */
 function countdown(){
-  const preview = new URLSearchParams(location.search).get('preview')==='christmas';   // add ?preview=christmas to the link to see the Christmas Day effect
+  const pv = new URLSearchParams(location.search).get('preview'), preview = pv==='christmas' ? 'day' : pv==='eve' ? 'eve' : '';   // ?preview=christmas or ?preview=eve to see those days
   const today = new Date(); today.setHours(0,0,0,0);
   let d = Math.round((new Date(CONFIG.CHRISTMAS+'T00:00:00') - today)/86400000);
-  if(preview) d = 0;
-  const msg = d>1 ? d+' days until Christmas' : d===1 ? '1 day until Christmas' : d===0 ? 'Merry Christmas! 🎁' : '';
+  if(preview) d = preview==='eve' ? 1 : 0;
+  const msg = d>1 ? d+' days until Christmas' : d===1 ? "It's Christmas Eve! 🎄" : d===0 ? 'Merry Christmas! 🎁' : '';
   if(!msg){ $('countdown').textContent=''; return; }
   $('countdown').replaceChildren(el('span',{class:'tw','aria-hidden':'true',text:'✨'}),' ',msg,' ',el('span',{class:'tw b','aria-hidden':'true',text:'✨'}));
   if(d===0){
     const day = CONFIG.CHRISTMAS;
-    if(preview || store.get('xmas.confetti')!==day){ store.set('xmas.confetti',day); setTimeout(confetti,600); }
+    if(preview==='day' || store.get('xmas.confetti')!==day){ store.set('xmas.confetti',day); setTimeout(confetti,600); }
   }
 }
 (async function init(){
